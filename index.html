@@ -4,32 +4,46 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Automating Unix Server Access</title>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--paper:#E9EFF3;--ink:#10253A;--teal:#0C8C86;--amber:#C98314;--red:#C7433B;--card:#fff;--mute:#5B6F80;--line:#C9D6DF;
---sans:'Bricolage Grotesque',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,Consolas,monospace}
-@media (prefers-color-scheme:dark){:root{--paper:#0F1B27;--ink:#E4EDF3;--teal:#3CC6BE;--amber:#E9B04A;--red:#EE7B72;--card:#172736;--mute:#93A8B8;--line:#2B4155}}
+:root{color-scheme:dark;--paper:#101B2C;--ink:#EDF4FB;--teal:#54D6CE;--amber:#F3C76A;--red:#FF777D;--card:#17263A;--mute:#9EB0C4;--line:#334860;
+--sans:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 *{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:12px}
-#stage{width:100%;max-width:1040px;aspect-ratio:16/9;background:var(--card);border:2px solid var(--ink);border-radius:6px;position:relative;padding:clamp(14px,3vw,36px);display:flex;flex-direction:column;gap:clamp(8px,1.6vw,18px)}
-h2{margin:0;font-size:clamp(20px,3.2vw,34px);line-height:1.1;animation:in .5s forwards}
-#say{margin:0;font-size:clamp(14px,2.1vw,22px);line-height:1.4;max-width:62ch;color:var(--ink)}
+body{margin:0;background:radial-gradient(ellipse at 80% 0%,#1C3650 0,transparent 38rem),var(--paper);color:var(--ink);font-family:var(--sans);min-height:100vh;padding:22px}
+.app{width:min(1120px,100%);margin:0 auto}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.brand{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:750;letter-spacing:.11em;text-transform:uppercase}
+.brand-mark{display:grid;width:30px;height:30px;place-items:center;color:var(--paper);background:var(--teal);border-radius:9px;font-size:16px}
+.top-tag{color:var(--mute);font-size:12px;text-align:right}
+.progress-track{height:4px;overflow:hidden;background:#26384E;border-radius:9px}
+#bar{height:100%;width:0;background:linear-gradient(90deg,var(--teal),#88EDC0);transition:width .45s ease}
+#stage{width:100%;min-height:min(690px,calc(100vh - 190px));margin-top:16px;position:relative;display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);grid-template-rows:auto 1fr;align-items:center;gap:14px clamp(24px,4vw,44px);padding:clamp(24px,4vw,46px);overflow:hidden;border:1px solid #344960;border-radius:20px;background:rgba(18,31,49,.88);box-shadow:0 24px 80px #06101D80}
+h2{grid-column:1;grid-row:1;max-width:16ch;margin:0;font-size:clamp(27px,3.8vw,44px);letter-spacing:-.045em;line-height:1.06;animation:in .5s forwards}
+#say{grid-column:1;grid-row:2;align-self:start;margin:0;font-size:clamp(15px,1.8vw,18px);line-height:1.55;max-width:53ch;color:#C1CFDE}
 .w{opacity:0;animation:in .3s var(--d) forwards}
-#body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;min-height:0}
-#bar{position:absolute;left:0;bottom:0;height:5px;background:var(--teal);width:0}
-#ctl{display:flex;gap:8px;flex-wrap:wrap;max-width:1040px;width:100%;align-items:center}
-button{font:600 14px var(--sans);background:var(--ink);color:var(--paper);border:0;border-radius:4px;padding:9px 14px;cursor:pointer}
-button.alt{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
-button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
-#dots{display:flex;gap:5px;margin-left:auto;flex-wrap:wrap}
-#dots b{width:10px;height:10px;border-radius:50%;background:var(--line);cursor:pointer}
-#dots b.on{background:var(--teal)}
+#body{grid-column:2;grid-row:1 / span 2;position:relative;display:flex;min-width:0;min-height:420px;max-height:620px;flex-direction:column;justify-content:center;gap:10px;padding:20px;overflow:auto;border:1px solid #334961;border-radius:16px;background:linear-gradient(#FFFFFF06 1px,transparent 1px),linear-gradient(90deg,#FFFFFF06 1px,transparent 1px),#132237;background-size:24px 24px}
+#body>svg{min-width:720px}
+#ctl{display:flex;gap:8px;flex-wrap:wrap;max-width:1120px;width:100%;align-items:center;margin-top:14px}
+button{min-height:38px;padding:8px 12px;border:1px solid #415871;border-radius:9px;background:#1B2B40;color:var(--ink);cursor:pointer;font:700 12px var(--sans);transition:background .2s,border-color .2s,transform .2s}
+button:hover{border-color:var(--teal);background:#243C52}
+button:active{transform:translateY(1px)}
+button:focus-visible,select:focus-visible,#dots button:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+button.alt{background:transparent;color:var(--ink);border:1px solid #415871}
+#play,#go{border-color:var(--teal);background:var(--teal);color:#092022}
+#play:hover,#go:hover{background:#82E9DF}
+.architecture-control{position:relative}
+.architecture-popover{position:absolute;z-index:20;bottom:calc(100% + 10px);left:0;width:min(780px,calc(100vw - 24px));max-height:min(70vh,620px);padding:14px;overflow:auto;border:1px solid #426077;border-radius:14px;background:#101B2C;box-shadow:0 18px 48px #06101DCC}
+.architecture-popover[hidden]{display:none}
+.architecture-popover svg{min-width:720px}
+#dots{display:flex;flex:1;justify-content:flex-end;gap:5px;flex-wrap:wrap}
+#dots button{width:8px;height:8px;min-height:0;padding:0;border:0;border-radius:99px;background:#43556B;cursor:pointer;transition:width .2s,background .2s}
+#dots button.on{width:22px;background:var(--teal)}
+#dots button.visited:not(.on){background:#618C8B}
 .chip,.ln,.srv,.box,.big{opacity:0;animation:in .5s var(--d,0s) forwards}
 @keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .chip{font:600 clamp(11px,1.5vw,15px) var(--mono);padding:8px 12px;border:1.5px solid var(--ink);border-radius:4px;background:var(--paper)}
 .chip.t{border-color:var(--teal);color:var(--teal)}
-.chip.big{font-size:clamp(13px,2vw,20px);background:var(--teal);color:#fff;border-color:var(--teal)}
+.chip.big{font-size:clamp(13px,2vw,20px);background:var(--teal);color:#092022;border-color:var(--teal)}
 .box{border:1.5px solid var(--ink);border-radius:4px;padding:10px 14px;font-size:clamp(12px,1.6vw,16px);background:var(--paper)}
 .box b{display:block;margin-bottom:4px;font-size:1.08em}
 .box code{font-family:var(--mono);font-size:.92em}
@@ -41,7 +55,7 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 @keyframes out{to{opacity:.12}}
 .ln{font:clamp(11px,1.5vw,15px) var(--mono)}
 .term{background:#0B1823;color:#CFE3EE;padding:14px;border-radius:4px;display:flex;flex-direction:column;gap:6px}
-.ok{color:#2E9E6F}.term .ok{color:#4FD6A4}.no{color:#FF8A80}.warn{color:var(--red)}.dim{color:#8CA3B3}
+.ok{color:#83E0AA}.term .ok{color:#4FD6A4}.no{color:#FF8A80}.warn{color:var(--red)}.dim{color:#8CA3B3}
 .strike{text-decoration:line-through;color:var(--red)}
 .arrow{font-size:clamp(18px,2.6vw,28px);color:var(--mute);opacity:0;animation:in .5s var(--d,0s) forwards}
 .bubble{border:2px solid var(--teal);border-radius:14px 14px 14px 2px;padding:12px 16px;font-size:clamp(13px,1.9vw,19px);max-width:46ch;opacity:0;animation:in .5s var(--d) forwards}
@@ -62,6 +76,12 @@ svg .t2{fill:var(--mute);font:11px var(--sans)}
 svg .a{fill:none;stroke:var(--mute);stroke-width:1.6}
 svg .lb{fill:var(--teal);font:600 10px var(--sans)}
 .stg{position:relative;height:clamp(240px,37vw,340px)}
+.stg.terminal-dialogue .bub{bottom:68px}
+.stg.backlog .pile{left:43.5%;width:26%}
+.stg.backlog .mid{left:43.5%;width:26%}
+.stg.backlog .pp.s .bub{width:138px}
+.stg.backlog .pp.sam .bub{left:auto;right:100%}
+.stg.backlog .pp.r .bub{width:124px}
 .pp{position:absolute;bottom:0;width:92px;text-align:center}
 .pp.s{width:64px}.pp svg{width:100%;display:block}
 .nm{font-size:12px;line-height:1.2;color:var(--mute)}.nm b{display:block;color:var(--ink)}
@@ -80,37 +100,67 @@ svg .lb{fill:var(--teal);font:600 10px var(--sans)}
 .ln.cue{animation:none}.ln.cue.on{animation:in .5s var(--d,0s) forwards}
 .fly.cue.on{animation:fly 1.5s var(--d,0s) both}
 #go{position:absolute;inset:0;margin:auto;width:max-content;height:max-content;z-index:5;padding:16px 28px;font-size:18px;background:var(--teal);color:#fff}
-.hint{display:none;font-size:12px;color:var(--mute);margin:0}
+.hint{display:block;font-size:11px;color:var(--mute);margin:0}
 html{-webkit-text-size-adjust:100%}
-@media (max-width:720px){
- body{padding:8px;justify-content:flex-start;gap:10px}
- #stage{aspect-ratio:auto;min-height:62vh;padding:14px;gap:10px}
- h2{font-size:21px}#say{font-size:15px;max-width:none}
- #body{justify-content:flex-start;overflow-x:auto}
- #body>svg{min-width:720px}.hint{display:block}
+.cover{position:absolute;z-index:5;inset:0;display:grid;place-items:center;padding:24px;background:#0C1828D9;backdrop-filter:blur(5px);border-radius:20px}
+.cover-card{width:min(480px,100%);padding:clamp(24px,5vw,42px);border:1px solid #426077;border-radius:20px;background:#17283D;text-align:center;box-shadow:0 25px 70px #07111F90}
+.cover-card .brand-mark{width:45px;height:45px;margin:0 auto 18px;font-size:21px}
+.cover-card h2{max-width:none;margin:0;font-size:clamp(27px,5vw,42px);letter-spacing:-.05em}
+.cover-card p{margin:13px auto 16px;color:#B6C6D6;font-size:14px;line-height:1.55}
+.cover-author{display:grid;gap:4px;margin:0 auto 22px;color:#B6C6D6;font-size:11px}
+.cover-author strong{color:var(--ink);font-size:13px}
+#go{position:static;width:auto;height:auto;padding:11px 18px;font-size:14px}
+@media (max-width:1199px){
+ body{padding:12px}
+ #stage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(420px,1fr);min-height:unset;padding:25px 22px 20px;gap:14px}
+ h2{grid-column:1;grid-row:1;font-size:clamp(27px,7vw,36px)}
+ #say{grid-column:1;grid-row:2;font-size:15px;max-width:none}
+ #body{grid-column:1;grid-row:3;min-height:420px;max-height:none;justify-content:flex-start;padding:14px}
  .stg{position:static;height:auto;display:flex;flex-direction:column;gap:8px}
  .pp,.pp.s{position:static!important;width:auto!important;display:grid;grid-template-columns:64px 1fr;grid-template-areas:"av bub" "nm bub";column-gap:10px;text-align:left;align-items:center}
  .pp svg{grid-area:av;width:64px}.pp.s{grid-template-columns:48px 1fr}.pp.s svg{width:48px}.nm{grid-area:nm;text-align:center;font-size:11px}
  .slot{grid-area:bub;position:static;height:auto}
  .bub{position:static!important;display:none;width:auto!important;font-size:14px}.bub.on{display:block}
- .pile,.mid{position:static;width:100%}.fly{display:none}
+ .pile,.mid{position:static;width:100%;left:auto;bottom:auto}.fly{display:none}
  .grid{grid-template-columns:repeat(16,1fr)}
  .cols{grid-template-columns:1fr 1fr}
- #ctl{gap:6px}button{padding:8px 10px;font-size:13px}
+ #ctl{gap:6px}button{padding:8px 10px}
  #dots{margin-left:0;width:100%;justify-content:center}select{max-width:100%;flex:1 1 100%}
+ .architecture-popover{position:fixed;right:12px;bottom:90px;left:12px;width:auto;max-width:780px;margin-inline:auto}
+ .architecture-popover:not(.pinned){pointer-events:none}
 }
+@media (max-width:460px){body{padding:9px}.top-tag{font-size:10px}#stage{padding:21px 16px 16px}#body{min-height:400px}.cover-card{padding:24px 20px}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important}}
 </style>
 </head>
 <body>
-<div id="stage" aria-live="polite"><h2 id="ttl"></h2><p id="say"></p><div id="body"></div><div id="bar"></div><button id="go">Start the walkthrough</button></div>
-<div id="ctl">
-  <button id="play">Pause</button><button class="alt" id="prev">Back</button><button class="alt" id="next">Next</button><button class="alt" id="restart">Start over</button><button class="alt" id="archbtn">Architecture</button>
-  <button class="alt" id="voice">Voice: on</button><select id="vsel" aria-label="Narrator voice" title="Narrator voice" hidden></select><button class="alt" id="pace">Pace: Normal</button><div id="dots"></div>
-</div>
+<main class="app">
+<div class="topline"><div class="brand"><span class="brand-mark" aria-hidden="true">P</span> Permission Sets, on purpose</div><div class="top-tag">SailPoint × LDAP · Unix access automation</div></div>
+<div class="progress-track" id="progress-track" role="progressbar" aria-label="Walkthrough progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="bar"></div></div>
+<section id="stage" aria-label="Permission Sets access automation walkthrough" aria-live="polite">
+  <h2 id="ttl"></h2><p id="say"></p><div id="body"></div>
+  <div id="cover" class="cover">
+    <div class="cover-card">
+      <span class="brand-mark" aria-hidden="true">P</span>
+      <h2>Automating access to thousands of servers</h2>
+      <p>This is a solution I built at one of the organizations I worked with, automating Unix server access from request through provisioning and removal.</p>
+      <div class="cover-author"><strong>Srinivasagopalan</strong><span>Cyber Security Engineer - Senior Consultant</span></div>
+      <button id="go" type="button">Start the walkthrough</button>
+    </div>
+  </div>
+</section>
+<nav id="ctl" aria-label="Walkthrough controls">
+  <button id="play" aria-label="Pause walkthrough">Pause</button><button class="alt" id="prev" aria-label="Previous scene">← Back</button><button class="alt" id="next" aria-label="Next scene">Next →</button><button class="alt" id="restart">Restart</button>
+  <div class="architecture-control" id="architecture-control">
+    <button class="alt" id="archbtn" type="button" aria-expanded="false" aria-controls="architecture-popover">Architecture</button>
+    <div class="architecture-popover" id="architecture-popover" role="region" aria-label="Low-level Permission Sets architecture" hidden></div>
+  </div>
+  <button class="alt" id="voice" aria-pressed="true">Voice: On</button><select id="vsel" aria-label="Narrator voice" title="Narrator voice" hidden></select><button class="alt" id="pace">Pace: Normal</button><div id="dots" aria-label="Choose a scene"></div>
+</nav>
+</main>
 <script>
 // Edit these for your own overview
-const ME={name:'Srinivasagopalan',role:'Senior Cyber Security Engineer'};
+const ME={name:'Srinivasagopalan',role:'Cyber Security Engineer - Senior Consultant'};
 
 const chip=(t,d=0,c='')=>`<span class="chip ${c}" style="--d:${d}s">${t}</span>`;
 const ln=(t,d=0,c='')=>`<div class="ln ${c}" style="--d:${d}s">${t}</div>`;
@@ -118,6 +168,7 @@ const box=(h,t,d=0)=>`<div class="box" style="--d:${d}s"><b>${h}</b>${t}</div>`;
 const arr=(d=0)=>`<span class="arrow" style="--d:${d}s">→</span>`;
 // Data and logic ported from app.py so this page works as a static site (GitHub Pages, double-click, any web host)
 const DATA={"scenes": [{"id": "intro", "seconds": 8, "title": "Automating access to thousands of servers", "narration": "This is a walkthrough of a system I built that gives people the right access to company servers, automatically."}, {"id": "basics", "seconds": 11, "title": "First, the basics", "narration": "A company runs applications. Each application runs on servers, which are computers in a data center. To use a server, a person needs an account on it."}, {"id": "story1", "seconds": 15, "title": "Meet Asha and Ravi", "narration": "Asha is a developer who needs server access. Ravi is the Unix administrator who sets it up by hand."}, {"id": "story2", "seconds": 14, "title": "Requests keep piling up", "narration": "New access, new servers, retired servers: the requests never stop, and Ravi is buried in manual work."}, {"id": "story3", "seconds": 14, "title": "Ravi asks the IAM team for help", "narration": "Ravi reaches out to the IAM team and asks for a way to automate all of this."}, {"id": "request", "seconds": 10, "title": "The IAM team's idea: four parts", "narration": "Every request boils down to four things: which application, which environment, which operating system, and which commands the person may run."}, {"id": "concepts", "seconds": 12, "title": "Four terms you will see", "narration": "These are the building blocks the solution connects together."}, {"id": "permset", "seconds": 10, "title": "The Permission Set", "narration": "The four parts become one reusable item called a Permission Set. In SailPoint, a person can request it in one click."}, {"id": "automation", "seconds": 13, "title": "Automation behind the scenes", "narration": "A scheduled job finds every server that matches the Permission Set. It creates the LDAP Netgroup and serverPrivileges, and writes the group into each server's access.conf file."}, {"id": "provision", "seconds": 10, "title": "Giving the user access", "narration": "After approval, a custom connector creates the person's LDAP account if needed, then assigns the matching Netgroup and serverPrivileges."}, {"id": "login", "seconds": 10, "title": "Logging in to a server", "narration": "A plugin on the server asks for the LDAP password, then checks the person's Netgroups against access.conf. A match means access is granted."}, {"id": "commands", "seconds": 10, "title": "Running commands", "narration": "When the person runs a command, the sudo plugin checks serverPrivileges in LDAP. Approved commands run. Anything else is denied."}, {"id": "newserver", "seconds": 12, "title": "Servers change, access follows", "narration": "When a new server joins, a job matches it to the right Permission Sets and extends access automatically. When a server retires, access is removed."}, {"id": "arch", "seconds": 18, "title": "Low-level architecture", "narration": "Here is the system end to end. People request access in SailPoint. A connector and scheduled jobs write users, Netgroups, and serverPrivileges into LDAP, and add Netgroups to each server's access.conf. The login and sudo plugins on the server then check LDAP."}, {"id": "role", "seconds": 10, "title": "Bundle into a Role", "narration": "Permission Sets from many applications can be bundled into one Role, so a new joiner requests a single item and gets everything."}, {"id": "story4", "seconds": 15, "title": "The result", "narration": "Later, Asha requests a single role and everything just works, with nothing left for Ravi to do."}, {"id": "impact", "seconds": 10, "title": "What I delivered", "narration": "Access is granted, extended, and revoked automatically, with no manual account setup on individual servers."}], "servers": [{"host": "appa-dev-lnx-01", "app": "Application A", "env": "Development", "os": "Linux"}, {"host": "appa-dev-lnx-02", "app": "Application A", "env": "Development", "os": "Linux"}, {"host": "appa-dev-lnx-03", "app": "Application A", "env": "Development", "os": "Linux"}, {"host": "appa-prd-lnx-01", "app": "Application A", "env": "Production", "os": "Linux"}, {"host": "appb-dev-lnx-01", "app": "Application B", "env": "Development", "os": "Linux"}, {"host": "appa-dev-aix-01", "app": "Application A", "env": "Development", "os": "AIX"}, {"host": "appa-dev-lnx-09", "app": "Application A", "env": "Development", "os": "Linux"}], "sets": [{"name": "PS-AppA-Dev-Linux", "app": "Application A", "env": "Development", "os": "Linux", "commands": ["su - serviceuser1", "/usr/appservers/tomcat9/scripts/testscript1.sh"]}, {"name": "PS-AppA-Prod-Linux", "app": "Application A", "env": "Production", "os": "Linux", "commands": ["/usr/appservers/tomcat9/scripts/status.sh"]}, {"name": "PS-AppB-Dev-Linux", "app": "Application B", "env": "Development", "os": "Linux", "commands": ["/opt/appb/bin/restart.sh"]}]};
+DATA.scenes[0].narration = `This is a solution I built at one of the organizations I worked with. I’m ${ME.name}, ${ME.role}. It automates Unix server access by turning access requirements into reusable Permission Sets and provisioning the right permissions across matching servers.`;
 const _same=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase();
 const _ng=ps=>'ng_'+ps.name.toLowerCase().replace(/-/g,'_');
 const _hosts=ps=>DATA.servers.filter(s=>_same(s.app,ps.app)&&_same(s.env,ps.env)&&_same(s.os,ps.os)).map(s=>s.host);
@@ -182,16 +233,16 @@ const V={
   o.matched.map((m,i)=>ln(`<span class="ok">✓</span> Matches ${m.permissionSet}: netgroup added, host added to serverPrivileges`,1.6+i)).join('')+
   ln('Users get access without raising a new request.',3.4,'ok')+
   ln('<span class="strike">appa-dev-lnx-03</span> retired: netgroup and host removed, access revoked',5.4,'warn')},
- story1:async()=>`<div class="stg">
+ story1:async()=>`<div class="stg terminal-dialogue">
   ${person('l','left:1%',C.user,'End user','#0C8C86',SK[0],face('happy',SK[0]),say(`Hi ${C.admin}! I need access to all Development Linux servers of Application A, and I must run su - serviceuser1 and testscript1.sh.`,'user',0))}
   <div class="cue fly" data-at="1">Access request</div>
   ${person('r','right:1%',C.admin,'Unix administrator','#3A4F8C',SK[1],face('neutral',SK[1]),say("Sure. I'll create your account on each server, one at a time.",'admin',1))}
   <div class="mid term">${lc('$ useradd asha   # appa-dev-lnx-01',1,1.6)}${lc('$ useradd asha   # appa-dev-lnx-02',1,2.8)}${lc('$ useradd asha   # appa-dev-lnx-03',1,4)}${lc('$ edit sudoers on every server...',1,5.2,'dim')}</div></div>`,
  story2:async()=>{let t='';for(let k=0;k<36;k++)t+=`<i class="cue tk" data-at="0" style="--d:${(.5+k*.18).toFixed(2)}s"></i>`;
-  return `<div class="stg">
-  ${person('s l','left:0',C.user,'End user','#0C8C86',SK[0],face('neutral',SK[0]),say('I need access to Application B too!','user',0,'urgent'))}
-  ${person('s l','left:12%','Kiran','End user','#B5651D',SK[2],face('neutral',SK[2]),say('A new server went live. I need access there!','kiran',1,'urgent'))}
-  ${person('s l','left:24%','Sam','End user','#7A4E9C',SK[1],face('neutral',SK[1]),say('I left that project. Please remove my access.','sam',2,'urgent'))}
+   return `<div class="stg backlog">
+   ${person('s l','left:0',C.user,'End user','#0C8C86',SK[0],face('neutral',SK[0]),say('I need access to Application B too!','user',0,'urgent'))}
+   ${person('s l','left:14%','Kiran','End user','#B5651D',SK[2],face('neutral',SK[2]),say('A new server went live. I need access there!','kiran',1,'urgent'))}
+   ${person('s l sam','left:28%','Sam','End user','#7A4E9C',SK[1],face('neutral',SK[1]),say('I left that project. Please remove my access.','sam',2,'urgent'))}
   <div class="pile">${t}</div><div class="mid" style="text-align:center">${lc('47 open requests',2,0,'warn')}</div>
   ${person('r','right:1%',C.admin,'Unix administrator','#3A4F8C',SK[1],face('neutral',SK[1])+face('fed',SK[1],3),say("Another one?! New servers, retired servers, sudo rules... I can't keep up!",'admin',3,'fed'))}</div>`},
  story3:async()=>`<div class="stg">
@@ -287,16 +338,17 @@ function runLines(tok){
   next();
 }
 async function show(n){
-  const g=$('go');if(g)g.remove();const tok=++token;loading=true;i=(n+S.length)%S.length;const s=S[i];
+  const cover=$('cover');if(cover)cover.remove();const tok=++token;loading=true;i=(n+S.length)%S.length;const s=S[i];
   clearTimeout(tm.id);tm={id:0,left:0,start:0,fn:null};speechSynthesis.cancel();
   sDone=!voice;linesDone=true;held=0;
   const ws=s.narration.split(' '),step=.2*T;
   $('ttl').textContent=s.title;$('ttl').style.animation='none';$('ttl').offsetWidth;$('ttl').style.animation='';
   $('say').innerHTML=ws.map((w,k)=>`<span class="w" style="--d:${(.3+k*step).toFixed(2)}s">${w} </span>`).join('');
   const html=sc(await V[s.id]());if(tok!==token)return;$('body').innerHTML=html;
-  [...$('dots').children].forEach((d,k)=>d.classList.toggle('on',k==i));
+  [...$('dots').children].forEach((d,k)=>{d.classList.toggle('on',k===i);d.classList.toggle('visited',k<i);d.setAttribute('aria-current',k===i?'step':'false')});
   $('stage').classList.toggle('paused',!playing);
-  $('bar').style.width=((i+1)/S.length*100)+'%';
+  const progress=Math.round((i+1)/S.length*100);
+  $('bar').style.width=progress+'%';$('progress-track').setAttribute('aria-valuenow',progress);
   const story=$('body').querySelector('.bub')!==null;if(story)linesDone=false;
   if(voice)speak(s.narration,'narrator',tok,()=>{sDone=true;if(story)runLines(tok)});
   else if(story)sched(()=>runLines(tok),(.7+ws.length*step)*1000);
@@ -309,16 +361,50 @@ setInterval(()=>{
   const busy=$('stage').getAnimations({subtree:true}).some(a=>a.playState==='running'&&a.effect&&a.effect.target&&a.effect.target.id!=='bar'&&a.effect.getComputedTiming().iterations!==Infinity);
   if(sDone&&linesDone&&!busy){held+=100;if(held>=HOLD){held=0;show(i+1)}}else held=0;
 },100);
-const nav=n=>{playing=true;$('play').textContent='Pause';show(n)};
-$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play';$('stage').classList.toggle('paused',!playing);
-  if(playing){go();if(voice)speechSynthesis.resume()}else{halt();if(voice)speechSynthesis.pause()}};
+function togglePlayback(){
+  playing=!playing;
+  $('play').textContent=playing?'Pause':'Play';
+  $('play').setAttribute('aria-label',playing?'Pause walkthrough':'Play walkthrough');
+  $('stage').classList.toggle('paused',!playing);
+  if(playing){go();if(voice)speechSynthesis.resume()}else{halt();if(voice)speechSynthesis.pause()}
+}
+const nav=n=>{playing=true;$('play').textContent='Pause';$('play').setAttribute('aria-label','Pause walkthrough');show(n)};
+$('play').onclick=togglePlayback;
+$('stage').addEventListener('click',event=>{
+  if(!S.length||event.target.closest('button,a,input,select,textarea,#cover'))return;
+  togglePlayback();
+});
 $('next').onclick=()=>nav(i+1);$('prev').onclick=()=>nav(i-1);
-$('restart').onclick=()=>nav(0);$('archbtn').onclick=()=>nav(S.findIndex(s=>s.id==='arch'));
+$('restart').onclick=()=>nav(0);
+const architectureControl=$('architecture-control'),architectureButton=$('archbtn'),architecturePopover=$('architecture-popover');
+let architecturePinned=false,architectureFocusSuppressed=false;
+V.arch().then(markup=>{architecturePopover.innerHTML=markup});
+function setArchitecturePopup(open){
+  architecturePopover.hidden=!open;
+  architecturePopover.classList.toggle('pinned',architecturePinned);
+  architectureButton.setAttribute('aria-expanded',String(open));
+}
+architectureControl.addEventListener('mouseenter',()=>{if(!architecturePinned)setArchitecturePopup(true)});
+architectureControl.addEventListener('mouseleave',()=>{if(!architecturePinned&&!architectureControl.contains(document.activeElement))setArchitecturePopup(false)});
+architectureControl.addEventListener('focusin',()=>{if(!architectureFocusSuppressed)setArchitecturePopup(true)});
+architectureControl.addEventListener('focusout',event=>{if(!architecturePinned&&!architectureControl.contains(event.relatedTarget))setArchitecturePopup(false)});
+architectureButton.addEventListener('click',()=>{
+  architecturePinned=!architecturePinned;
+  setArchitecturePopup(architecturePinned||architectureControl.matches(':hover'));
+});
+document.addEventListener('pointerdown',event=>{
+  if(!architectureControl.contains(event.target)){architecturePinned=false;setArchitecturePopup(false)}
+});
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&!architecturePopover.hidden){
+    architecturePinned=false;setArchitecturePopup(false);architectureFocusSuppressed=true;architectureButton.focus();architectureFocusSuppressed=false;
+  }
+});
 $('voice').onclick=()=>{voice=!voice;$('voice').textContent='Voice: '+(voice?'on':'off');nav(i)};
 $('vsel').onchange=()=>{if(voice)nav(i)};
 $('pace').onclick=()=>{pi=(pi+1)%PACE.length;T=PACE[pi][1];$('pace').textContent='Pace: '+PACE[pi][0];nav(i)};
 if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
-j('/api/scenes').then(d=>{S=d;S.forEach((_,k)=>{const b=document.createElement('b');b.onclick=()=>nav(k);$('dots').append(b)});$('go').onclick=()=>nav(0)})
+j('/api/scenes').then(d=>{S=d;S.forEach((scene,k)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',`Go to scene ${k+1}: ${scene.title}`);b.onclick=()=>nav(k);$('dots').append(b)});$('go').onclick=()=>nav(0)})
  .catch(()=>{$('say').textContent='Could not load the scenes.'});
 </script>
 </body>
