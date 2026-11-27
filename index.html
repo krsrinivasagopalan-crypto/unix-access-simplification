@@ -80,6 +80,25 @@ svg .lb{fill:var(--teal);font:600 10px var(--sans)}
 .ln.cue{animation:none}.ln.cue.on{animation:in .5s var(--d,0s) forwards}
 .fly.cue.on{animation:fly 1.5s var(--d,0s) both}
 #go{position:absolute;inset:0;margin:auto;width:max-content;height:max-content;z-index:5;padding:16px 28px;font-size:18px;background:var(--teal);color:#fff}
+.hint{display:none;font-size:12px;color:var(--mute);margin:0}
+html{-webkit-text-size-adjust:100%}
+@media (max-width:720px){
+ body{padding:8px;justify-content:flex-start;gap:10px}
+ #stage{aspect-ratio:auto;min-height:62vh;padding:14px;gap:10px}
+ h2{font-size:21px}#say{font-size:15px;max-width:none}
+ #body{justify-content:flex-start;overflow-x:auto}
+ #body>svg{min-width:720px}.hint{display:block}
+ .stg{position:static;height:auto;display:flex;flex-direction:column;gap:8px}
+ .pp,.pp.s{position:static!important;width:auto!important;display:grid;grid-template-columns:64px 1fr;grid-template-areas:"av bub" "nm bub";column-gap:10px;text-align:left;align-items:center}
+ .pp svg{grid-area:av;width:64px}.pp.s{grid-template-columns:48px 1fr}.pp.s svg{width:48px}.nm{grid-area:nm;text-align:center;font-size:11px}
+ .slot{grid-area:bub;position:static;height:auto}
+ .bub{position:static!important;display:none;width:auto!important;font-size:14px}.bub.on{display:block}
+ .pile,.mid{position:static;width:100%}.fly{display:none}
+ .grid{grid-template-columns:repeat(16,1fr)}
+ .cols{grid-template-columns:1fr 1fr}
+ #ctl{gap:6px}button{padding:8px 10px;font-size:13px}
+ #dots{margin-left:0;width:100%;justify-content:center}select{max-width:100%;flex:1 1 100%}
+}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important}}
 </style>
 </head>
@@ -195,7 +214,7 @@ const V={
   ${ar('M120,58H205','request',130,52,2)}${ar('M312,86V100','',0,0,2.4)}${ar('M140,218H205','server list',146,212,3)}
   ${ar('M420,122H510','provision user',430,116,4)}${ar('M420,188H510','create objects',430,182,4.4)}${ar('M420,245H510','',0,0,4.8)}
   ${ar('M760,122H662','authenticate',681,116,6.6)}${ar('M760,188H662','commands',681,182,7)}
-  ${ar('M312,268V296H822V270','add netgroup entry',520,291,7.6)}</svg>`},
+  ${ar('M312,268V296H822V270','add netgroup entry',520,291,7.6)}</svg><p class="hint">Tip: scroll sideways or rotate your phone to see the whole diagram.</p>`},
  role:async()=>`<div class="row">${chip('PS-AppA-Dev-Linux',.3,'merge')}${chip('PS-AppB-Dev-Linux',.7,'merge')}${chip('PS-AppC-Test-AIX',1.1,'merge')}</div>
   <div class="row">${arr(2.2)}${chip('Role: Developer Onboarding',2.6,'big')}</div>${ln('One request. Many applications. Zero manual account setup.',4.2,'ok')}`,
  impact:async()=>`<div class="cols">${box('Permission Set model','Four attributes describe any request',.3)}${box('Scheduled SailPoint jobs','Create Netgroups and serverPrivileges, track new and retired servers',1.2)}${box('Custom connector','Provisions LDAP accounts and entitlements',2.1)}${box('Login and sudo plugins','Check LDAP on every login and command',3)}${box('Roles','One request for a bundle of access',3.9)}</div>`
