@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Automating Unix Server Access</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#E9EFF3;--ink:#10253A;--teal:#0C8C86;--amber:#C98314;--red:#C7433B;--card:#fff;--mute:#5B6F80;--line:#C9D6DF;
+--sans:'Bricolage Grotesque',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--paper:#0F1B27;--ink:#E4EDF3;--teal:#3CC6BE;--amber:#E9B04A;--red:#EE7B72;--card:#172736;--mute:#93A8B8;--line:#2B4155}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:12px}
+#stage{width:100%;max-width:1040px;aspect-ratio:16/9;background:var(--card);border:2px solid var(--ink);border-radius:6px;position:relative;padding:clamp(14px,3vw,36px);display:flex;flex-direction:column;gap:clamp(8px,1.6vw,18px)}
+h2{margin:0;font-size:clamp(20px,3.2vw,34px);line-height:1.1;animation:in .5s forwards}
+#say{margin:0;font-size:clamp(14px,2.1vw,22px);line-height:1.4;max-width:62ch;color:var(--ink)}
+.w{opacity:0;animation:in .3s var(--d) forwards}
+#body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;min-height:0}
+#bar{position:absolute;left:0;bottom:0;height:5px;background:var(--teal);width:0}
+#ctl{display:flex;gap:8px;flex-wrap:wrap;max-width:1040px;width:100%;align-items:center}
+button{font:600 14px var(--sans);background:var(--ink);color:var(--paper);border:0;border-radius:4px;padding:9px 14px;cursor:pointer}
+button.alt{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+#dots{display:flex;gap:5px;margin-left:auto;flex-wrap:wrap}
+#dots b{width:10px;height:10px;border-radius:50%;background:var(--line);cursor:pointer}
+#dots b.on{background:var(--teal)}
+.chip,.ln,.srv,.box,.big{opacity:0;animation:in .5s var(--d,0s) forwards}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.chip{font:600 clamp(11px,1.5vw,15px) var(--mono);padding:8px 12px;border:1.5px solid var(--ink);border-radius:4px;background:var(--paper)}
+.chip.t{border-color:var(--teal);color:var(--teal)}
+.chip.big{font-size:clamp(13px,2vw,20px);background:var(--teal);color:#fff;border-color:var(--teal)}
+.box{border:1.5px solid var(--ink);border-radius:4px;padding:10px 14px;font-size:clamp(12px,1.6vw,16px);background:var(--paper)}
+.box b{display:block;margin-bottom:4px;font-size:1.08em}
+.box code{font-family:var(--mono);font-size:.92em}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.grid{display:grid;grid-template-columns:repeat(24,1fr);gap:5px}
+.srv{aspect-ratio:1;background:var(--teal);border-radius:2px}
+.srv.new{background:var(--amber)}
+.srv.gone{background:var(--red);animation:in .4s var(--d) forwards,out 1s calc(var(--d) + 1.8s) forwards}
+@keyframes out{to{opacity:.12}}
+.ln{font:clamp(11px,1.5vw,15px) var(--mono)}
+.term{background:#0B1823;color:#CFE3EE;padding:14px;border-radius:4px;display:flex;flex-direction:column;gap:6px}
+.ok{color:#2E9E6F}.term .ok{color:#4FD6A4}.no{color:#FF8A80}.warn{color:var(--red)}.dim{color:#8CA3B3}
+.strike{text-decoration:line-through;color:var(--red)}
+.arrow{font-size:clamp(18px,2.6vw,28px);color:var(--mute);opacity:0;animation:in .5s var(--d,0s) forwards}
+.bubble{border:2px solid var(--teal);border-radius:14px 14px 14px 2px;padding:12px 16px;font-size:clamp(13px,1.9vw,19px);max-width:46ch;opacity:0;animation:in .5s var(--d) forwards}
+.merge{animation:in .5s var(--d) forwards,pull 1s calc(var(--d) + 1.2s) forwards}
+@keyframes pull{to{opacity:.3}}
+.hero{font-size:clamp(22px,4.4vw,46px);font-weight:700;line-height:1.05;max-width:20ch;opacity:0;animation:in .7s .2s forwards}
+#bar{transition:width .6s}
+#stage.paused *{animation-play-state:paused!important}
+select{font:14px var(--sans);padding:8px;border-radius:4px;border:1.5px solid var(--ink);background:var(--card);color:var(--ink);max-width:210px}
+svg{width:100%;height:auto;max-height:100%}
+.sv{opacity:0;animation:in .5s var(--d,0s) forwards}
+svg .r{fill:var(--paper);stroke:var(--ink);stroke-width:1.3}
+svg .r.hl{stroke:var(--teal);stroke-width:2}
+svg .p{fill:none;stroke:var(--line);stroke-width:1.5;stroke-dasharray:4 3}
+svg .pt{fill:var(--mute);font:700 13px var(--sans)}
+svg .t{fill:var(--ink);font:600 12px var(--sans)}
+svg .t2{fill:var(--mute);font:11px var(--sans)}
+svg .a{fill:none;stroke:var(--mute);stroke-width:1.6}
+svg .lb{fill:var(--teal);font:600 10px var(--sans)}
+.stg{position:relative;height:clamp(240px,37vw,340px)}
+.pp{position:absolute;bottom:0;width:92px;text-align:center}
+.pp.s{width:64px}.pp svg{width:100%;display:block}
+.nm{font-size:12px;line-height:1.2;color:var(--mute)}.nm b{display:block;color:var(--ink)}
+.slot{position:absolute;bottom:100%;left:0;right:0;height:0}
+.bub{position:absolute;bottom:8px;width:min(250px,56vw);text-align:left;background:var(--paper);border:1.5px solid var(--ink);border-radius:12px;padding:8px 11px;font-size:clamp(12px,1.5vw,15px);line-height:1.35;opacity:0}
+.bub.on{animation:in .35s both}
+.pp.s .bub{width:150px}.pp.l .bub{left:0}.pp.r .bub{right:0}.pp.c .bub{left:-95px}
+.fc{stroke:#2B2B2B;stroke-width:2;stroke-linecap:round;fill:none}.fc circle{fill:#2B2B2B;stroke:none}.fc .sw{fill:#6EC1E4;stroke:none}
+.mid{position:absolute;left:30%;width:40%;bottom:0}
+.pile{position:absolute;left:30%;width:40%;bottom:30px;display:flex;flex-wrap:wrap;gap:3px;justify-content:center}
+.tk{width:20px;height:26px;background:#fff;border:1.5px solid var(--ink);border-radius:2px;}
+.tk:nth-child(3n){transform:rotate(-6deg)}.tk:nth-child(4n){transform:rotate(5deg)}
+.fly{position:absolute;bottom:105px;background:var(--card);border:1.5px solid var(--teal);color:var(--teal);font:600 12px var(--mono);padding:5px 8px;border-radius:3px}
+@keyframes fly{0%{opacity:0;left:16%}8%{opacity:1;left:16%}90%{opacity:1;left:64%}100%{opacity:0;left:66%}}
+.cue{opacity:0}.cue.on{animation:in .5s var(--d,0s) forwards}
+.ln.cue{animation:none}.ln.cue.on{animation:in .5s var(--d,0s) forwards}
+.fly.cue.on{animation:fly 1.5s var(--d,0s) both}
+#go{position:absolute;inset:0;margin:auto;width:max-content;height:max-content;z-index:5;padding:16px 28px;font-size:18px;background:var(--teal);color:#fff}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important}}
+</style>
+</head>
+<body>
+<div id="stage" aria-live="polite"><h2 id="ttl"></h2><p id="say"></p><div id="body"></div><div id="bar"></div><button id="go">Start the walkthrough</button></div>
+<div id="ctl">
+  <button id="play">Pause</button><button class="alt" id="prev">Back</button><button class="alt" id="next">Next</button><button class="alt" id="restart">Start over</button><button class="alt" id="archbtn">Architecture</button>
+  <button class="alt" id="voice">Voice: on</button><select id="vsel" aria-label="Narrator voice" title="Narrator voice" hidden></select><button class="alt" id="pace">Pace: Normal</button><div id="dots"></div>
+</div>
+<script>
+// Edit these for your own overview
+const ME={name:'Srinivasagopalan',role:'Senior Cyber Security Engineer'};
+
+const chip=(t,d=0,c='')=>`<span class="chip ${c}" style="--d:${d}s">${t}</span>`;
+const ln=(t,d=0,c='')=>`<div class="ln ${c}" style="--d:${d}s">${t}</div>`;
+const box=(h,t,d=0)=>`<div class="box" style="--d:${d}s"><b>${h}</b>${t}</div>`;
+const arr=(d=0)=>`<span class="arrow" style="--d:${d}s">→</span>`;
+// Data and logic ported from app.py so this page works as a static site (GitHub Pages, double-click, any web host)
+const DATA={"scenes": [{"id": "intro", "seconds": 8, "title": "Automating access to thousands of servers", "narration": "This is a walkthrough of a system I built that gives people the right access to company servers, automatically."}, {"id": "basics", "seconds": 11, "title": "First, the basics", "narration": "A company runs applications. Each application runs on servers, which are computers in a data center. To use a server, a person needs an account on it."}, {"id": "story1", "seconds": 15, "title": "Meet Asha and Ravi", "narration": "Asha is a developer who needs server access. Ravi is the Unix administrator who sets it up by hand."}, {"id": "story2", "seconds": 14, "title": "Requests keep piling up", "narration": "New access, new servers, retired servers: the requests never stop, and Ravi is buried in manual work."}, {"id": "story3", "seconds": 14, "title": "Ravi asks the IAM team for help", "narration": "Ravi reaches out to the IAM team and asks for a way to automate all of this."}, {"id": "request", "seconds": 10, "title": "The IAM team's idea: four parts", "narration": "Every request boils down to four things: which application, which environment, which operating system, and which commands the person may run."}, {"id": "concepts", "seconds": 12, "title": "Four terms you will see", "narration": "These are the building blocks the solution connects together."}, {"id": "permset", "seconds": 10, "title": "The Permission Set", "narration": "The four parts become one reusable item called a Permission Set. In SailPoint, a person can request it in one click."}, {"id": "automation", "seconds": 13, "title": "Automation behind the scenes", "narration": "A scheduled job finds every server that matches the Permission Set. It creates the LDAP Netgroup and serverPrivileges, and writes the group into each server's access.conf file."}, {"id": "provision", "seconds": 10, "title": "Giving the user access", "narration": "After approval, a custom connector creates the person's LDAP account if needed, then assigns the matching Netgroup and serverPrivileges."}, {"id": "login", "seconds": 10, "title": "Logging in to a server", "narration": "A plugin on the server asks for the LDAP password, then checks the person's Netgroups against access.conf. A match means access is granted."}, {"id": "commands", "seconds": 10, "title": "Running commands", "narration": "When the person runs a command, the sudo plugin checks serverPrivileges in LDAP. Approved commands run. Anything else is denied."}, {"id": "newserver", "seconds": 12, "title": "Servers change, access follows", "narration": "When a new server joins, a job matches it to the right Permission Sets and extends access automatically. When a server retires, access is removed."}, {"id": "arch", "seconds": 18, "title": "Low-level architecture", "narration": "Here is the system end to end. People request access in SailPoint. A connector and scheduled jobs write users, Netgroups, and serverPrivileges into LDAP, and add Netgroups to each server's access.conf. The login and sudo plugins on the server then check LDAP."}, {"id": "role", "seconds": 10, "title": "Bundle into a Role", "narration": "Permission Sets from many applications can be bundled into one Role, so a new joiner requests a single item and gets everything."}, {"id": "story4", "seconds": 15, "title": "The result", "narration": "Later, Asha requests a single role and everything just works, with nothing left for Ravi to do."}, {"id": "impact", "seconds": 10, "title": "What I delivered", "narration": "Access is granted, extended, and revoked automatically, with no manual account setup on individual servers."}], "servers": [{"host": "appa-dev-lnx-01", "app": "Application A", "env": "Development", "os": "Linux"}, {"host": "appa-dev-lnx-02", "app": "Application A", "env": "Development", "os": "Linux"}, {"host": "appa-dev-lnx-03", "app": "Application A", "env": "Development", "os": "Linux"}, {"host": "appa-prd-lnx-01", "app": "Application A", "env": "Production", "os": "Linux"}, {"host": "appb-dev-lnx-01", "app": "Application B", "env": "Development", "os": "Linux"}, {"host": "appa-dev-aix-01", "app": "Application A", "env": "Development", "os": "AIX"}, {"host": "appa-dev-lnx-09", "app": "Application A", "env": "Development", "os": "Linux"}], "sets": [{"name": "PS-AppA-Dev-Linux", "app": "Application A", "env": "Development", "os": "Linux", "commands": ["su - serviceuser1", "/usr/appservers/tomcat9/scripts/testscript1.sh"]}, {"name": "PS-AppA-Prod-Linux", "app": "Application A", "env": "Production", "os": "Linux", "commands": ["/usr/appservers/tomcat9/scripts/status.sh"]}, {"name": "PS-AppB-Dev-Linux", "app": "Application B", "env": "Development", "os": "Linux", "commands": ["/opt/appb/bin/restart.sh"]}]};
+const _same=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase();
+const _ng=ps=>'ng_'+ps.name.toLowerCase().replace(/-/g,'_');
+const _hosts=ps=>DATA.servers.filter(s=>_same(s.app,ps.app)&&_same(s.env,ps.env)&&_same(s.os,ps.os)).map(s=>s.host);
+function _match(app,env,os){
+  const ps=DATA.sets.find(p=>_same(p.app,app)&&_same(p.env,env)&&_same(p.os,os));
+  if(!ps)return{error:'No Permission Set matches those attributes'};
+  const hosts=_hosts(ps).filter(h=>h!=='appa-dev-lnx-09'),ng=_ng(ps),conf={};
+  hosts.forEach(h=>conf[h]='+ : @'+ng+' : ALL');
+  return{permissionSet:ps.name,netgroup:ng,serverPrivileges:{commands:ps.commands,hosts},accessConf:conf};
+}
+function _onboard(host){
+  const s=DATA.servers.find(x=>x.host===host);if(!s)return{error:'Unknown host'};
+  return{host,matched:DATA.sets.filter(p=>_same(s.app,p.app)&&_same(s.env,p.env)&&_same(s.os,p.os)).map(p=>({permissionSet:p.name,netgroup:_ng(p)}))};
+}
+const j=async u=>{const url=new URL(u,'http://x'),q=Object.fromEntries(url.searchParams);
+  if(url.pathname==='/api/scenes')return DATA.scenes;
+  if(url.pathname==='/api/match')return _match(q.app||'Application A',q.env||'Development',q.os||'Linux');
+  if(url.pathname==='/api/onboard')return _onboard(q.host||'appa-dev-lnx-09');
+  return{error:'Not found'}};
+const Q='app=Application%20A&env=Development&os=Linux';
+
+const C={user:'Asha',admin:'Ravi',iam:'Srini'};
+const FACE={
+ eyes:'<circle cx="37" cy="29" r="2.4"/><circle cx="53" cy="29" r="2.4"/>',
+ neutral:'<circle cx="37" cy="29" r="2.4"/><circle cx="53" cy="29" r="2.4"/><path d="M38,41H52"/>',
+ happy:'<circle cx="37" cy="29" r="2.4"/><circle cx="53" cy="29" r="2.4"/><path d="M36,38Q45,48 54,38"/>',
+ fed:'<path d="M31,21L42,26M59,21L48,26"/><circle cx="37" cy="30" r="2.4"/><circle cx="53" cy="30" r="2.4"/><path d="M36,44Q45,36 54,44"/><path class="sw" d="M68,12q5,7 0,10q-5,-3 0,-10z"/>'};
+const face=(m,sk,at)=>`<g class="${at==null?'sv':'cue'}" ${at==null?'style="--d:0s"':`data-at="${at}"`}><circle cx="45" cy="30" r="21" fill="${sk}"/><g class="fc">${FACE[m]}</g></g>`;
+const say=(t,who,k,mood='')=>`<div class="bub" data-who="${who}" data-line="${k}" data-mood="${mood}">${t}</div>`;
+const lc=(t,at,d,c='')=>`<div class="cue ln ${c}" data-at="${at}" style="--d:${d}s">${t}</div>`;
+const LOOK={[C.user]:'long',Sam:'long',[C.iam]:'glasses'};
+const hair=(name,front)=>{const l=LOOK[name]||'short',c=l==='long'?'#3A2A1E':'#2B2118';
+  if(!front)return l==='long'?`<path d="M21,30Q19,2 45,3Q71,2 69,30L72,66L18,66Z" fill="${c}"/>`:'';
+  return `<path d="M24,27Q${l==='long'?26:22},7 45,7Q${l==='long'?64:68},7 66,27Q56,15 45,16Q34,15 24,27Z" fill="${c}"/>`+(l==='glasses'?'<g fill="none" stroke="#2B2B2B" stroke-width="1.8"><circle cx="37" cy="29" r="6.5"/><circle cx="53" cy="29" r="6.5"/><path d="M43.5,29h3"/></g>':'')};
+const person=(cls,style,name,role,col,sk,faces,bubs)=>`<div class="pp ${cls}" style="${style}"><div class="slot">${bubs}</div><svg viewBox="0 0 90 110">${hair(name,0)}<path d="M8,110Q8,58 45,58Q82,58 82,110Z" fill="${col}"/>${faces}${hair(name,1)}</svg><div class="nm"><b>${name}</b>${role}</div></div>`;
+const SK=['#F2C6A0','#D9A27A','#B97C57'];
+const V={
+ intro:async()=>`<div class="hero">Giving the right people the right access, automatically</div>
+  <div class="row">${chip(ME.name,1.2)}${chip(ME.role,1.5,'t')}</div>`,
+ basics:async()=>`<div class="row">${box('Application','The software people use',.4)}${arr(1)}${box('Server','The computer it runs on',1.4)}${arr(2.4)}${box('Account','A login on that server',3.4)}</div>
+  ${ln('No account on a server means no access to the application running there.',5,'warn')}`,
+ problem:async()=>{let s='';for(let i=0;i<72;i++){const c=i%11==4?'gone':i%7==2?'new':'';s+=`<i class="srv ${c}" style="--d:${(i*.05).toFixed(2)}s"></i>`}
+  return `<div class="grid">${s}</div><div class="row">${chip('Existing server',.5,'t')}${chip('New server',2,'')}${chip('Retired server',3.5,'')}</div>
+  ${ln('Every one needs accounts created, and later removed, by hand.',5,'warn')}`},
+ goal:async()=>`<div class="bubble" style="--d:.3s">"I want access to all Development Linux servers of Application A, and I want to run a few specific commands."</div>
+  <div class="row">${arr(2)}${chip('Access appears on every matching server',2.6,'big')}${chip('Removed when servers retire',4,'t')}</div>`,
+ request:async()=>`<div class="row">${chip('1. Application: Application A',.3)}${chip('2. Environment: Development',1.2)}${chip('3. Server OS: Linux',2.1)}</div>
+  <div class="box" style="--d:3s"><b>4. Commands</b><code>su - serviceuser1</code><br><code>/usr/appservers/tomcat9/scripts/testscript1.sh</code></div>`,
+ concepts:async()=>`<div class="cols">${box('SailPoint','The system where people request access',.3)}${box('LDAP','A central directory of who is allowed to do what',2)}${box('Netgroup','A named group of users, used to allow logins',3.7)}${box('sudo','The tool that lets approved users run special commands',5.4)}</div>`,
+ permset:async()=>`<div class="box" style="--d:.3s"><b>SailPoint application: Unix Server Access</b>Entitlement type: Permission Set</div>
+  <div class="row">${chip('Application + Environment + OS + Commands',1.4)}${arr(2.4)}${chip('Permission Set: PS-AppA-Dev-Linux',3,'big')}${chip('Request in one click',4.6,'t')}</div>`,
+ automation:async()=>{const m=await j('/api/match?'+Q);
+  return `<div class="row">${chip('Scheduled job runs',.3,'t')}${arr(1)}${chip('Finds matching servers',1.2)}</div>
+  <div class="cols">${box('LDAP Netgroup',`<code>${m.netgroup}</code><br>Decides who can log in`,2.2)}${box('LDAP serverPrivileges',`${m.serverPrivileges.commands.length} commands on ${m.serverPrivileges.hosts.length} hosts<br>Decides what they can run`,3.4)}</div>`+
+  Object.entries(m.accessConf).map(([h,l],i)=>ln(`${h} access.conf: <span class="ok">${l}</span>`,4.6+i*.7)).join('')},
+ provision:async()=>`<div class="row">${chip('Request approved',.3)}${arr(1)}${chip('Custom connector',1.3,'t')}</div>`+
+  [['LDAP account missing? Create it',2.4],['Assign the Netgroup (login rights)',3.7],['Assign serverPrivileges (command rights)',5]].map(([t,d])=>ln('<span class="ok">✓</span> '+t,d)).join(''),
+ login:async()=>`<div class="term">${ln('$ ssh asha@appa-dev-lnx-01',.3)}${ln('LDAP password: ********',1.5)}${ln('Checked against LDAP',2.6,'dim')}${ln('Netgroup found in access.conf',3.7,'dim')}${ln('Access granted',5,'ok')}</div>`,
+ commands:async()=>`<div class="term">${ln('$ sudo su - serviceuser1',.3)}${ln('Allowed by serverPrivileges',1.2,'ok')}${ln('$ sudo /usr/appservers/tomcat9/scripts/testscript1.sh',2.6)}${ln('Allowed by serverPrivileges',3.4,'ok')}${ln('$ sudo rm -rf /var/data',4.8)}${ln('Denied: not in serverPrivileges',5.6,'no')}</div>`,
+ newserver:async()=>{const o=await j('/api/onboard?host=appa-dev-lnx-09');
+  return ln('<b>New server detected:</b> appa-dev-lnx-09',.3)+
+  o.matched.map((m,i)=>ln(`<span class="ok">✓</span> Matches ${m.permissionSet}: netgroup added, host added to serverPrivileges`,1.6+i)).join('')+
+  ln('Users get access without raising a new request.',3.4,'ok')+
+  ln('<span class="strike">appa-dev-lnx-03</span> retired: netgroup and host removed, access revoked',5.4,'warn')},
+ story1:async()=>`<div class="stg">
+  ${person('l','left:1%',C.user,'End user','#0C8C86',SK[0],face('happy',SK[0]),say(`Hi ${C.admin}! I need access to all Development Linux servers of Application A, and I must run su - serviceuser1 and testscript1.sh.`,'user',0))}
+  <div class="cue fly" data-at="1">Access request</div>
+  ${person('r','right:1%',C.admin,'Unix administrator','#3A4F8C',SK[1],face('neutral',SK[1]),say("Sure. I'll create your account on each server, one at a time.",'admin',1))}
+  <div class="mid term">${lc('$ useradd asha   # appa-dev-lnx-01',1,1.6)}${lc('$ useradd asha   # appa-dev-lnx-02',1,2.8)}${lc('$ useradd asha   # appa-dev-lnx-03',1,4)}${lc('$ edit sudoers on every server...',1,5.2,'dim')}</div></div>`,
+ story2:async()=>{let t='';for(let k=0;k<36;k++)t+=`<i class="cue tk" data-at="0" style="--d:${(.5+k*.18).toFixed(2)}s"></i>`;
+  return `<div class="stg">
+  ${person('s l','left:0',C.user,'End user','#0C8C86',SK[0],face('neutral',SK[0]),say('I need access to Application B too!','user',0,'urgent'))}
+  ${person('s l','left:12%','Kiran','End user','#B5651D',SK[2],face('neutral',SK[2]),say('A new server went live. I need access there!','kiran',1,'urgent'))}
+  ${person('s l','left:24%','Sam','End user','#7A4E9C',SK[1],face('neutral',SK[1]),say('I left that project. Please remove my access.','sam',2,'urgent'))}
+  <div class="pile">${t}</div><div class="mid" style="text-align:center">${lc('47 open requests',2,0,'warn')}</div>
+  ${person('r','right:1%',C.admin,'Unix administrator','#3A4F8C',SK[1],face('neutral',SK[1])+face('fed',SK[1],3),say("Another one?! New servers, retired servers, sudo rules... I can't keep up!",'admin',3,'fed'))}</div>`},
+ story3:async()=>`<div class="stg">
+  ${person('l','left:1%',C.admin,'Unix administrator','#3A4F8C',SK[1],face('fed',SK[1])+face('happy',SK[1],2),say(`${C.iam}, can the IAM team automate this? I can't keep creating accounts by hand.`,'admin',0,'fed')+say('That would save me hours every week!','admin',2,'happy'))}
+  ${person('r','right:1%',C.iam,'IAM engineer','#2D6A4F',SK[0],face('happy',SK[0]),say('Yes. Describe each request in four parts, and we will automate the rest.','iam',1))}</div>`,
+ story4:async()=>`<div class="stg">
+  ${person('l','left:1%',C.user,'End user','#0C8C86',SK[0],face('happy',SK[0]),say('I requested one role, logged in, and everything worked.','user',0,'happy'))}
+  ${person('c','left:44%',C.admin,'Unix administrator','#3A4F8C',SK[1],face('fed',SK[1])+face('happy',SK[1],1),say('And I did nothing. Access is added and removed automatically.','admin',1,'happy'))}
+  ${person('r','right:1%',C.iam,'IAM engineer','#2D6A4F',SK[0],face('happy',SK[0]),say('One role. Many applications. Zero manual account setup.','iam',2,'happy'))}</div>`,
+ arch:async()=>{
+  const bx=(x,y,w,hh,a,b,d,c='')=>`<g class="sv" style="--d:${d}s"><rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="4" class="r ${c}"/><text x="${x+w/2}" y="${y+hh/2+(b?-3:4)}" text-anchor="middle" class="t">${a}</text>${b?`<text x="${x+w/2}" y="${y+hh/2+12}" text-anchor="middle" class="t2">${b}</text>`:''}</g>`;
+  const pn=(x,w,t,d)=>`<g class="sv" style="--d:${d}s"><rect x="${x}" y="0" width="${w}" height="280" rx="6" class="p"/><text x="${x+10}" y="18" class="pt">${t}</text></g>`;
+  const ar=(p,t,lx,ly,d)=>`<g class="sv" style="--d:${d}s"><path d="${p}" class="a" marker-end="url(#ah)"/>${t?`<text x="${lx}" y="${ly}" class="lb">${t}</text>`:''}</g>`;
+  return `<svg viewBox="0 0 900 305" role="img" aria-label="Low-level architecture"><defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L8,4L0,8z" style="fill:var(--mute)"/></marker></defs>
+  ${pn(190,245,'SailPoint',.3)}${pn(495,180,'LDAP directory',.6)}${pn(745,155,'Linux server',.9)}
+  ${bx(0,36,120,44,'User','requests access',1.2)}${bx(0,190,140,56,'Server inventory','new and retired servers',1.2)}
+  ${bx(205,30,215,56,'Unix Server Access','Permission Sets and Roles',1.8,'hl')}${bx(205,100,215,46,'Custom connector','provisions users',2.4)}${bx(205,165,215,103,'Scheduled jobs','evaluate sets, detect servers',3)}
+  ${bx(510,100,150,46,'User accounts','',3.8)}${bx(510,165,150,46,'serverPrivileges','commands and hosts',4.2,'hl')}${bx(510,222,150,46,'Netgroup','members in netgroup triple',4.6,'hl')}
+  ${bx(760,100,125,46,'LDAP login plugin','(PAM)',5.4)}${bx(760,165,125,46,'sudo plugin','',5.8)}${bx(760,222,125,46,'access.conf','netgroup entries',6.2,'hl')}
+  ${ar('M120,58H205','request',130,52,2)}${ar('M312,86V100','',0,0,2.4)}${ar('M140,218H205','server list',146,212,3)}
+  ${ar('M420,122H510','provision user',430,116,4)}${ar('M420,188H510','create objects',430,182,4.4)}${ar('M420,245H510','',0,0,4.8)}
+  ${ar('M760,122H662','authenticate',681,116,6.6)}${ar('M760,188H662','commands',681,182,7)}
+  ${ar('M312,268V296H822V270','add netgroup entry',520,291,7.6)}</svg>`},
+ role:async()=>`<div class="row">${chip('PS-AppA-Dev-Linux',.3,'merge')}${chip('PS-AppB-Dev-Linux',.7,'merge')}${chip('PS-AppC-Test-AIX',1.1,'merge')}</div>
+  <div class="row">${arr(2.2)}${chip('Role: Developer Onboarding',2.6,'big')}</div>${ln('One request. Many applications. Zero manual account setup.',4.2,'ok')}`,
+ impact:async()=>`<div class="cols">${box('Permission Set model','Four attributes describe any request',.3)}${box('Scheduled SailPoint jobs','Create Netgroups and serverPrivileges, track new and retired servers',1.2)}${box('Custom connector','Provisions LDAP accounts and entitlements',2.1)}${box('Login and sudo plugins','Check LDAP on every login and command',3)}${box('Roles','One request for a bundle of access',3.9)}</div>`
+};
+
+let S=[],i=0,playing=true,voice=true,T=1,pi=2,sDone=true,linesDone=true,loading=true,held=0,voices=[],token=0,tm={id:0,left:0,start:0,fn:null};
+const HOLD=500,GAP=400,PACE=[['Relaxed',1.5],['Slow',2],['Normal',1]];
+const $=id=>document.getElementById(id);
+const sc=h=>h.replace(/--(d|e):([\d.]+)s/g,(m,k,x)=>`--${k}:${(x*T).toFixed(2)}s`);
+function sched(fn,ms){clearTimeout(tm.id);tm={fn,left:ms,start:Date.now(),id:setTimeout(fn,ms)}}
+function halt(){clearTimeout(tm.id);tm.left-=Date.now()-tm.start}
+function go(){if(tm.fn){tm.start=Date.now();tm.id=setTimeout(tm.fn,tm.left)}}
+const FEM=/Samantha|Karen|Moira|Veena|Tessa|Fiona|Victoria|Zira|Aria|Jenny|Female|Susan|Hazel|Heera|Lekha|Kate|Serena|Allison|Ava|Nicky|Shelley|Sandy|Flo|Sonia|Libby|Maisie|Neerja|Sara|Jane|Michelle|Emma|Natasha/i;
+const MAL=/Daniel|Rishi|Alex|Fred|Oliver|Male|David|Mark|Guy|James|George|Tom|Aaron|Arthur|Eddy|Reed|Rocko|Grandpa|Ryan|Thomas|Prabhat|Davis|Jason|Tony|Brian|Eric|Christopher|William|Roger/i;
+function actor(who){
+  const sel=voices[$('vsel').value]||voices[0];
+  if(who==='narrator')return{v:sel,p:1};
+  const q=v=>/Natural|Neural|Premium|Enhanced/i.test(v.name)?0:1,f=voices.filter(v=>FEM.test(v.name)&&v!==sel).sort((a,b)=>q(a)-q(b)),m=voices.filter(v=>MAL.test(v.name)&&v!==sel).sort((a,b)=>q(a)-q(b));
+  const [g,k,p]={user:[f,0,1.1],admin:[m,0,.85],iam:[m,1,.95],kiran:[m,2,1.05],sam:[f,2,.9]}[who];
+  const pool=g.length?g:voices;return{v:pool[k%pool.length],p};
+}
+// Respell technical terms so the voice pronounces them correctly (display text is unchanged)
+const SAY=[[/access\.conf/gi,'access dot config'],[/testscript1\.sh/gi,'test script one dot S H'],[/serviceuser1/gi,'service user one'],
+ [/\bsu - /g,'S U, dash, '],[/serverPrivileges/g,'server privileges'],[/\bLDAP\b/g,'el-dap'],[/\bsudoers\b/gi,'sue-doo-ers'],[/\bsudo\b/gi,'sue-doo'],
+ [/Netgroup(s?)/g,'net group$1'],[/\bPAM\b/g,'pam'],[/\bIAM\b/g,'I A M'],[/\bSrini\b/g,'Sreenee'],[/\bSailPoint\b/g,'Sail Point']];
+const spoken=t=>SAY.reduce((s,[r,x])=>s.replace(r,x),t);
+const MOOD={happy:{r:1.06,p:.12},fed:{r:1.12,p:-.1},calm:{r:.95,p:0},urgent:{r:1.1,p:.08}};
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+function speak(text,who,tok,done,mood){
+  const a=actor(who),m=MOOD[mood]||{r:1,p:0};
+  const parts=spoken(text).match(/.+?(?:[.!?…,;:](?=\s|$)|$)\s*/g)||[text];let k=0;
+  const nextPart=()=>{
+    if(tok!==token)return;
+    if(k>=parts.length){done();return}
+    const raw=parts[k++].trim();if(!raw){nextPart();return}
+    const u=new SpeechSynthesisUtterance(raw);
+    let r=.95*m.r,p=a.p+m.p;
+    if(/\?$/.test(raw))p+=.14;                       // questions rise
+    else if(/!$/.test(raw)){p+=.12;r+=.07}           // exclamations are punchier
+    else if(/(\.\.\.|…)$/.test(raw)){r-=.12;p-=.08}  // trailing off
+    else if(/[,;:]$/.test(raw)){p+=.05}              // continuation
+    else p-=.04;                                     // statements fall
+    p+=(k%2?.03:-.02);                               // slight variation phrase to phrase
+    u.rate=clamp(r,.6,1.4);u.pitch=clamp(p,.5,1.8);
+    if(a.v){u.voice=a.v;u.lang=a.v.lang}
+    u.onend=u.onerror=()=>{if(tok===token)setTimeout(nextPart,/[.!?…]$/.test(raw)?160:70)};
+    speechSynthesis.speak(u);if(!playing)speechSynthesis.pause();
+  };
+  nextPart();
+}
+function loadVoices(){
+  voices=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));
+  const sel=$('vsel');if(!voices.length){sel.hidden=true;return}
+  const keep=sel.value;sel.hidden=false;
+  sel.innerHTML=voices.map((v,k)=>`<option value="${k}">${v.name} (${v.lang})</option>`).join('');
+  if(keep!==''&&voices[keep]){sel.value=keep;return}
+  let k=-1;for(const p of [/Google UK English Male/i,/Daniel/i,/en-GB/i,/en-IN/i,/Samantha|Karen|Moira|Daniel|Google UK English|Natural|Aria|Jenny/i]){k=voices.findIndex(v=>p.test(v.lang+' '+v.name));if(k>=0)break}
+  sel.value=k<0?0:k;
+}
+function runLines(tok){
+  const body=$('body'),bs=[...body.querySelectorAll('.bub')].sort((a,b)=>a.dataset.line-b.dataset.line);let k=0;
+  const next=()=>{
+    if(tok!==token)return;
+    if(k>=bs.length){linesDone=true;return}
+    const b=bs[k];body.querySelectorAll('.bub.on').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+    body.querySelectorAll(`.cue[data-at="${k}"]`).forEach(x=>x.classList.add('on'));k++;
+    if(voice)speak(b.textContent,b.dataset.who,tok,()=>sched(next,GAP),b.dataset.mood);
+    else sched(next,(1.5+b.textContent.split(' ').length*.18*T)*1000);
+  };
+  next();
+}
+async function show(n){
+  const g=$('go');if(g)g.remove();const tok=++token;loading=true;i=(n+S.length)%S.length;const s=S[i];
+  clearTimeout(tm.id);tm={id:0,left:0,start:0,fn:null};speechSynthesis.cancel();
+  sDone=!voice;linesDone=true;held=0;
+  const ws=s.narration.split(' '),step=.2*T;
+  $('ttl').textContent=s.title;$('ttl').style.animation='none';$('ttl').offsetWidth;$('ttl').style.animation='';
+  $('say').innerHTML=ws.map((w,k)=>`<span class="w" style="--d:${(.3+k*step).toFixed(2)}s">${w} </span>`).join('');
+  const html=sc(await V[s.id]());if(tok!==token)return;$('body').innerHTML=html;
+  [...$('dots').children].forEach((d,k)=>d.classList.toggle('on',k==i));
+  $('stage').classList.toggle('paused',!playing);
+  $('bar').style.width=((i+1)/S.length*100)+'%';
+  const story=$('body').querySelector('.bub')!==null;if(story)linesDone=false;
+  if(voice)speak(s.narration,'narrator',tok,()=>{sDone=true;if(story)runLines(tok)});
+  else if(story)sched(()=>runLines(tok),(.7+ws.length*step)*1000);
+  if(!playing)halt();
+  loading=false;
+}
+// Advance a constant HOLD after the last animation, line or voice has finished
+setInterval(()=>{
+  if(!playing||loading||!S.length)return;
+  const busy=$('stage').getAnimations({subtree:true}).some(a=>a.playState==='running'&&a.effect&&a.effect.target&&a.effect.target.id!=='bar'&&a.effect.getComputedTiming().iterations!==Infinity);
+  if(sDone&&linesDone&&!busy){held+=100;if(held>=HOLD){held=0;show(i+1)}}else held=0;
+},100);
+const nav=n=>{playing=true;$('play').textContent='Pause';show(n)};
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play';$('stage').classList.toggle('paused',!playing);
+  if(playing){go();if(voice)speechSynthesis.resume()}else{halt();if(voice)speechSynthesis.pause()}};
+$('next').onclick=()=>nav(i+1);$('prev').onclick=()=>nav(i-1);
+$('restart').onclick=()=>nav(0);$('archbtn').onclick=()=>nav(S.findIndex(s=>s.id==='arch'));
+$('voice').onclick=()=>{voice=!voice;$('voice').textContent='Voice: '+(voice?'on':'off');nav(i)};
+$('vsel').onchange=()=>{if(voice)nav(i)};
+$('pace').onclick=()=>{pi=(pi+1)%PACE.length;T=PACE[pi][1];$('pace').textContent='Pace: '+PACE[pi][0];nav(i)};
+if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+j('/api/scenes').then(d=>{S=d;S.forEach((_,k)=>{const b=document.createElement('b');b.onclick=()=>nav(k);$('dots').append(b)});$('go').onclick=()=>nav(0)})
+ .catch(()=>{$('say').textContent='Could not load the scenes.'});
+</script>
+</body>
+</html>
