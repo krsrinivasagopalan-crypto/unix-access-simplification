@@ -58,6 +58,9 @@ button.alt{background:transparent;color:var(--ink);border:1px solid #415871}
 .ok{color:#83E0AA}.term .ok{color:#4FD6A4}.no{color:#FF8A80}.warn{color:var(--red)}.dim{color:#8CA3B3}
 .strike{text-decoration:line-through;color:var(--red)}
 .arrow{font-size:clamp(18px,2.6vw,28px);color:var(--mute);opacity:0;animation:in .5s var(--d,0s) forwards}
+.basics-flow .box{flex:1;min-width:0}
+.basics-flow .arrow{font-size:0}
+.basics-flow .arrow::after{content:"→";font-size:clamp(18px,2.6vw,28px)}
 .bubble{border:2px solid var(--teal);border-radius:14px 14px 14px 2px;padding:12px 16px;font-size:clamp(13px,1.9vw,19px);max-width:46ch;opacity:0;animation:in .5s var(--d) forwards}
 .merge{animation:in .5s var(--d) forwards,pull 1s calc(var(--d) + 1.2s) forwards}
 @keyframes pull{to{opacity:.3}}
@@ -79,6 +82,7 @@ svg .lb{fill:var(--teal);font:600 10px var(--sans)}
 .stg.terminal-dialogue .bub{bottom:68px}
 .stg.backlog .pile{left:43.5%;width:26%}
 .stg.backlog .mid{left:43.5%;width:26%}
+.stg.backlog .queue-label{position:absolute;top:12px;left:43.5%;width:26%;color:var(--mute);font-size:10px;font-weight:700;letter-spacing:.1em;text-align:center;text-transform:uppercase}
 .stg.backlog .pp.s .bub{width:138px}
 .stg.backlog .pp.sam .bub{left:auto;right:100%}
 .stg.backlog .pp.r .bub{width:124px}
@@ -92,8 +96,10 @@ svg .lb{fill:var(--teal);font:600 10px var(--sans)}
 .fc{stroke:#2B2B2B;stroke-width:2;stroke-linecap:round;fill:none}.fc circle{fill:#2B2B2B;stroke:none}.fc .sw{fill:#6EC1E4;stroke:none}
 .mid{position:absolute;left:30%;width:40%;bottom:0}
 .pile{position:absolute;left:30%;width:40%;bottom:30px;display:flex;flex-wrap:wrap;gap:3px;justify-content:center}
-.tk{width:20px;height:26px;background:#fff;border:1.5px solid var(--ink);border-radius:2px;}
-.tk:nth-child(3n){transform:rotate(-6deg)}.tk:nth-child(4n){transform:rotate(5deg)}
+.tk{width:20px;height:26px;background:#fff;border:1.5px solid var(--ink);border-radius:2px;box-shadow:0 2px 5px #0006}
+.tk:nth-child(3n){--rotation:-6deg}.tk:nth-child(4n){--rotation:5deg}
+@keyframes request-flight{from{opacity:0;transform:translate(var(--from-x),var(--from-y)) scale(.72) rotate(-8deg)}65%{opacity:1}to{opacity:1;transform:translate(0,0) scale(1) rotate(var(--rotation,0deg))}}
+.tk.cue.on{animation:request-flight .72s cubic-bezier(.2,.75,.35,1) var(--d,0s) both}
 .fly{position:absolute;bottom:105px;background:var(--card);border:1.5px solid var(--teal);color:var(--teal);font:600 12px var(--mono);padding:5px 8px;border-radius:3px}
 @keyframes fly{0%{opacity:0;left:16%}8%{opacity:1;left:16%}90%{opacity:1;left:64%}100%{opacity:0;left:66%}}
 .cue{opacity:0}.cue.on{animation:in .5s var(--d,0s) forwards}
@@ -121,9 +127,12 @@ html{-webkit-text-size-adjust:100%}
  .pp svg{grid-area:av;width:64px}.pp.s{grid-template-columns:48px 1fr}.pp.s svg{width:48px}.nm{grid-area:nm;text-align:center;font-size:11px}
  .slot{grid-area:bub;position:static;height:auto}
  .bub{position:static!important;display:none;width:auto!important;font-size:14px}.bub.on{display:block}
- .pile,.mid{position:static;width:100%;left:auto;bottom:auto}.fly{display:none}
+ .pile,.mid{position:static;width:100%;left:auto;bottom:auto}.stg.backlog .pile{position:relative;display:block;width:100%;height:128px;left:auto;bottom:auto}.stg.backlog .pile .tk{position:absolute;width:72px;height:86px;left:calc(50% - 36px + var(--stack-x));top:calc(50% - 43px + var(--stack-y));border-radius:3px}.stg.backlog .pile .tk::after{content:"";display:block;width:58%;height:30px;margin:24px auto 0;background:repeating-linear-gradient(to bottom,transparent 0 6px,#B8C5D0 6px 7px)}.stg.backlog .mid{width:100%;left:auto;bottom:auto;text-align:center}.stg.backlog .queue-label{position:static;width:auto;text-align:left}.fly{display:none}
  .grid{grid-template-columns:repeat(16,1fr)}
  .cols{grid-template-columns:1fr 1fr}
+ .basics-flow{flex-direction:column;align-items:center}
+ .basics-flow .box{flex:0 1 auto;width:min(100%,460px)}
+ .basics-flow .arrow::after{content:"↓"}
  #ctl{gap:6px}button{padding:8px 10px}
  #dots{margin-left:0;width:100%;justify-content:center}select{max-width:100%;flex:1 1 100%}
  .architecture-popover{position:fixed;right:12px;bottom:90px;left:12px;width:auto;max-width:780px;margin-inline:auto}
@@ -208,7 +217,7 @@ const SK=['#F2C6A0','#D9A27A','#B97C57'];
 const V={
  intro:async()=>`<div class="hero">Giving the right people the right access, automatically</div>
   <div class="row">${chip(ME.name,1.2)}${chip(ME.role,1.5,'t')}</div>`,
- basics:async()=>`<div class="row">${box('Application','The software people use',.4)}${arr(1)}${box('Server','The computer it runs on',1.4)}${arr(2.4)}${box('Account','A login on that server',3.4)}</div>
+ basics:async()=>`<div class="row basics-flow">${box('Application','The software people use',.4)}${arr(1)}${box('Server','The computer it runs on',1.4)}${arr(2.4)}${box('Account','A login on that server',3.4)}</div>
   ${ln('No account on a server means no access to the application running there.',5,'warn')}`,
  problem:async()=>{let s='';for(let i=0;i<72;i++){const c=i%11==4?'gone':i%7==2?'new':'';s+=`<i class="srv ${c}" style="--d:${(i*.05).toFixed(2)}s"></i>`}
   return `<div class="grid">${s}</div><div class="row">${chip('Existing server',.5,'t')}${chip('New server',2,'')}${chip('Retired server',3.5,'')}</div>
@@ -238,16 +247,16 @@ const V={
   <div class="cue fly" data-at="1">Access request</div>
   ${person('r','right:1%',C.admin,'Unix administrator','#3A4F8C',SK[1],face('neutral',SK[1]),say("Sure. I'll create your account on each server, one at a time.",'admin',1))}
   <div class="mid term">${lc('$ useradd asha   # appa-dev-lnx-01',1,1.6)}${lc('$ useradd asha   # appa-dev-lnx-02',1,2.8)}${lc('$ useradd asha   # appa-dev-lnx-03',1,4)}${lc('$ edit sudoers on every server...',1,5.2,'dim')}</div></div>`,
- story2:async()=>{let t='';for(let k=0;k<36;k++)t+=`<i class="cue tk" data-at="0" style="--d:${(.5+k*.18).toFixed(2)}s"></i>`;
+ story2:async()=>{let t='';const sources=['asha','kiran','sam'];for(let k=0;k<24;k++){const wave=Math.floor(k/3),lane=k%3-1,x=lane*8+(wave%2?2:-2),y=(wave-3.5)*2+lane*2;t+=`<i class="cue tk" data-at="0" data-source="${sources[k%3]}" style="--d:${(.3+wave*.28).toFixed(2)}s;--stack-x:${x}px;--stack-y:${y}px"></i>`}
    return `<div class="stg backlog">
-   ${person('s l','left:0',C.user,'End user','#0C8C86',SK[0],face('neutral',SK[0]),say('I need access to Application B too!','user',0,'urgent'))}
-   ${person('s l','left:14%','Kiran','End user','#B5651D',SK[2],face('neutral',SK[2]),say('A new server went live. I need access there!','kiran',1,'urgent'))}
+   ${person('s l asha','left:0',C.user,'End user','#0C8C86',SK[0],face('neutral',SK[0]),say('I need access to Application B too!','user',0,'urgent'))}
+   ${person('s l kiran','left:14%','Kiran','End user','#B5651D',SK[2],face('neutral',SK[2]),say('A new server went live. I need access there!','kiran',1,'urgent'))}
    ${person('s l sam','left:28%','Sam','End user','#7A4E9C',SK[1],face('neutral',SK[1]),say('I left that project. Please remove my access.','sam',2,'urgent'))}
-  <div class="pile">${t}</div><div class="mid" style="text-align:center">${lc('47 open requests',2,0,'warn')}</div>
+  <div class="queue-label">Ravi's queue</div><div class="pile" aria-hidden="true">${t}</div><div class="mid" style="text-align:center">${lc('47 open requests',2,0,'warn')}</div>
   ${person('r','right:1%',C.admin,'Unix administrator','#3A4F8C',SK[1],face('neutral',SK[1])+face('fed',SK[1],3),say("Another one?! New servers, retired servers, sudo rules... I can't keep up!",'admin',3,'fed'))}</div>`},
  story3:async()=>`<div class="stg">
   ${person('l','left:1%',C.admin,'Unix administrator','#3A4F8C',SK[1],face('fed',SK[1])+face('happy',SK[1],2),say(`${C.iam}, can the IAM team automate this? I can't keep creating accounts by hand.`,'admin',0,'fed')+say('That would save me hours every week!','admin',2,'happy'))}
-  ${person('r','right:1%',C.iam,'IAM engineer','#2D6A4F',SK[0],face('happy',SK[0]),say('Yes. Describe the different attributes of a server and the manual work you do, and we will automate the rest.','iam',1))}</div>`,
+  ${person('r','right:1%',C.iam,'IAM engineer','#2D6A4F',SK[0],face('happy',SK[0]),say('Yes. Describe the different attributes of a server and the manual work you do to grant access to users, and we will automate the rest.','iam',1))}</div>`,
  story4:async()=>`<div class="stg">
   ${person('l','left:1%',C.user,'End user','#0C8C86',SK[0],face('happy',SK[0]),say('I requested one role, logged in, and everything worked.','user',0,'happy'))}
   ${person('c','left:44%',C.admin,'Unix administrator','#3A4F8C',SK[1],face('fed',SK[1])+face('happy',SK[1],1),say('And I did nothing. Access is added and removed automatically.','admin',1,'happy'))}
@@ -325,6 +334,22 @@ function loadVoices(){
   let k=-1;for(const p of [/Google UK English Male/i,/Daniel/i,/en-GB/i,/en-IN/i,/Samantha|Karen|Moira|Daniel|Google UK English|Natural|Aria|Jenny/i]){k=voices.findIndex(v=>p.test(v.lang+' '+v.name));if(k>=0)break}
   sel.value=k<0?0:k;
 }
+function positionRequestFlights(){
+ const stage=$('body').querySelector('.stg.backlog');if(!stage)return;
+ const points={};
+ for(const name of ['asha','kiran','sam']){
+  const avatar=stage.querySelector(`.pp.${name} svg`);
+  if(!avatar)throw new Error(`Missing request source avatar: ${name}`);
+  const r=avatar.getBoundingClientRect();points[name]={x:r.left+r.width/2,y:r.top+r.height*.28};
+ }
+ stage.querySelectorAll('.tk[data-source]').forEach(ticket=>{
+  const source=points[ticket.dataset.source];
+  if(!source)throw new Error(`Unknown request source: ${ticket.dataset.source}`);
+  const r=ticket.getBoundingClientRect();
+  ticket.style.setProperty('--from-x',`${source.x-r.left-r.width/2}px`);
+  ticket.style.setProperty('--from-y',`${source.y-r.top-r.height/2}px`);
+ });
+}
 function runLines(tok){
   const body=$('body'),bs=[...body.querySelectorAll('.bub')].sort((a,b)=>a.dataset.line-b.dataset.line);let k=0;
   const next=()=>{
@@ -344,7 +369,7 @@ async function show(n){
   const ws=s.narration.split(' '),step=.2*T;
   $('ttl').textContent=s.title;$('ttl').style.animation='none';$('ttl').offsetWidth;$('ttl').style.animation='';
   $('say').innerHTML=ws.map((w,k)=>`<span class="w" style="--d:${(.3+k*step).toFixed(2)}s">${w} </span>`).join('');
-  const html=sc(await V[s.id]());if(tok!==token)return;$('body').innerHTML=html;
+  const html=sc(await V[s.id]());if(tok!==token)return;$('body').innerHTML=html;if(s.id==='story2')positionRequestFlights();
   [...$('dots').children].forEach((d,k)=>{d.classList.toggle('on',k===i);d.classList.toggle('visited',k<i);d.setAttribute('aria-current',k===i?'step':'false')});
   $('stage').classList.toggle('paused',!playing);
   const progress=Math.round((i+1)/S.length*100);
