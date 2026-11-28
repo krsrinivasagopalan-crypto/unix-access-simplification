@@ -26,6 +26,7 @@ h2{grid-column:1;grid-row:1;max-width:16ch;margin:0;font-size:clamp(27px,3.8vw,4
 button{min-height:38px;padding:8px 12px;border:1px solid #415871;border-radius:9px;background:#1B2B40;color:var(--ink);cursor:pointer;font:700 12px var(--sans);transition:background .2s,border-color .2s,transform .2s}
 button:hover{border-color:var(--teal);background:#243C52}
 button:active{transform:translateY(1px)}
+button:disabled{opacity:.48;cursor:not-allowed}
 button:focus-visible,select:focus-visible,#dots button:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
 button.alt{background:transparent;color:var(--ink);border:1px solid #415871}
 #play,#go{border-color:var(--teal);background:var(--teal);color:#092022}
@@ -178,6 +179,15 @@ const arr=(d=0)=>`<span class="arrow" style="--d:${d}s">→</span>`;
 // Data and logic ported from app.py so this page works as a static site (GitHub Pages, double-click, any web host)
 const DATA={"scenes": [{"id": "intro", "seconds": 8, "title": "Automating access to thousands of servers", "narration": "This is a walkthrough of a system I built that gives people the right access to company servers, automatically."}, {"id": "basics", "seconds": 11, "title": "First, the basics", "narration": "A company runs applications. Each application runs on servers, which are computers in a data center. To use a server, a person needs an account on it."}, {"id": "story1", "seconds": 15, "title": "Meet Asha and Ravi", "narration": "Asha is a developer who needs server access. Ravi is the Unix administrator who sets it up by hand."}, {"id": "story2", "seconds": 14, "title": "Requests keep piling up", "narration": "New access, new servers, retired servers: the requests never stop, and Ravi is buried in manual work."}, {"id": "story3", "seconds": 14, "title": "Ravi asks the IAM team for help", "narration": "Ravi reaches out to the IAM team and asks for a way to automate all of this."}, {"id": "request", "seconds": 10, "title": "The IAM team's idea: four parts", "narration": "Every request boils down to four things: which application, which environment, which operating system, and which commands the person may run."}, {"id": "concepts", "seconds": 12, "title": "Four terms you will see", "narration": "These are the building blocks the solution connects together."}, {"id": "permset", "seconds": 10, "title": "The Permission Set", "narration": "The four parts become one reusable item called a Permission Set. In SailPoint, a person can request it in one click."}, {"id": "automation", "seconds": 13, "title": "Automation behind the scenes", "narration": "A scheduled job finds every server that matches the Permission Set. It creates the LDAP Netgroup and serverPrivileges, and writes the group into each server's access.conf file."}, {"id": "provision", "seconds": 10, "title": "Giving the user access", "narration": "After approval, a custom connector creates the person's LDAP account if needed, then assigns the matching Netgroup and serverPrivileges."}, {"id": "login", "seconds": 10, "title": "Logging in to a server", "narration": "A plugin on the server asks for the LDAP password, then checks the person's Netgroups against access.conf. A match means access is granted."}, {"id": "commands", "seconds": 10, "title": "Running commands", "narration": "When the person runs a command, the sudo plugin checks serverPrivileges in LDAP. Approved commands run. Anything else is denied."}, {"id": "newserver", "seconds": 12, "title": "Servers change, access follows", "narration": "When a new server joins, a job matches it to the right Permission Sets and extends access automatically. When a server retires, access is removed."}, {"id": "arch", "seconds": 18, "title": "Low-level architecture", "narration": "Here is the system end to end. People request access in SailPoint. A connector and scheduled jobs write users, Netgroups, and serverPrivileges into LDAP, and add Netgroups to each server's access.conf. The login and sudo plugins on the server then check LDAP."}, {"id": "role", "seconds": 10, "title": "Bundle into a Role", "narration": "Permission Sets from many applications can be bundled into one Role, so a new joiner requests a single item and gets everything."}, {"id": "story4", "seconds": 15, "title": "The result", "narration": "Later, Asha requests a single role and everything just works, with nothing left for Ravi to do."}, {"id": "impact", "seconds": 10, "title": "What I delivered", "narration": "Access is granted, extended, and revoked automatically, with no manual account setup on individual servers."}], "servers": [{"host": "appa-dev-lnx-01", "app": "Application A", "env": "Development", "os": "Linux"}, {"host": "appa-dev-lnx-02", "app": "Application A", "env": "Development", "os": "Linux"}, {"host": "appa-dev-lnx-03", "app": "Application A", "env": "Development", "os": "Linux"}, {"host": "appa-prd-lnx-01", "app": "Application A", "env": "Production", "os": "Linux"}, {"host": "appb-dev-lnx-01", "app": "Application B", "env": "Development", "os": "Linux"}, {"host": "appa-dev-aix-01", "app": "Application A", "env": "Development", "os": "AIX"}, {"host": "appa-dev-lnx-09", "app": "Application A", "env": "Development", "os": "Linux"}], "sets": [{"name": "PS-AppA-Dev-Linux", "app": "Application A", "env": "Development", "os": "Linux", "commands": ["su - serviceuser1", "/usr/appservers/tomcat9/scripts/testscript1.sh"]}, {"name": "PS-AppA-Prod-Linux", "app": "Application A", "env": "Production", "os": "Linux", "commands": ["/usr/appservers/tomcat9/scripts/status.sh"]}, {"name": "PS-AppB-Dev-Linux", "app": "Application B", "env": "Development", "os": "Linux", "commands": ["/opt/appb/bin/restart.sh"]}]};
 DATA.scenes[0].narration = `This is a solution I built at one of the organizations I worked with. I’m ${ME.name}, ${ME.role}. It automates Unix server access by turning access requirements into reusable Permission Sets and provisioning the right permissions across matching servers.`;
+DATA.scenes.splice(2, 0,
+  {id:"ldapnetgroup",seconds:15,title:"LDAP: the central Netgroup entry",narration:"LDAP stores the Netgroup centrally as a named directory entry. Its member records can be triples of host, user, and domain. Unix systems can query this shared access set instead of keeping separate lists on every server."},
+  {id:"unixnetgroup",seconds:15,title:"Unix: match the Netgroup at login",narration:"On a Unix server, a rule in access.conf can refer to a Netgroup with an at sign and its name. Through its configured LDAP lookup, the server checks whether the login user and this host match. A match can allow login; a Netgroup does not grant commands."},
+  {id:"sudo",seconds:15,title:"sudo: run specific commands with elevation",narration:"sudo lets a logged-in user run a permitted command with elevated privileges, often as root or a service account. It is not unrestricted admin: policy checks the user, host, and command. Here, the sudo integration reads allowed commands from serverPrivileges in LDAP."}
+);
+Object.assign(DATA.scenes.find(scene => scene.id === "concepts"), {
+  title:"Two separate checks: login and commands",
+  narration:"The Netgroup and access.conf control where a user may log in. sudo and serverPrivileges control which commands they may run with elevation after login. A successful login does not grant unrestricted command access."
+});
 const _same=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase();
 const _ng=ps=>'ng_'+ps.name.toLowerCase().replace(/-/g,'_');
 const _hosts=ps=>DATA.servers.filter(s=>_same(s.app,ps.app)&&_same(s.env,ps.env)&&_same(s.os,ps.os)).map(s=>s.host);
@@ -219,6 +229,12 @@ const V={
   <div class="row">${chip(ME.name,1.2)}${chip(ME.role,1.5,'t')}</div>`,
  basics:async()=>`<div class="row basics-flow">${box('Application','The software people use',.4)}${arr(1)}${box('Server','The computer it runs on',1.4)}${arr(2.4)}${box('Account','A login on that server',3.4)}</div>
   ${ln('No account on a server means no access to the application running there.',5,'warn')}`,
+ ldapnetgroup:async()=>`<div class="cols">${box('LDAP directory','A central source of identity and group records',.3)}${box('Named Netgroup','ng_ps_appa_dev_linux',1.6)}${box('Member record','(host, user, domain)',2.9)}</div>
+  ${ln('Unix clients can query this shared entry instead of relying on separate server lists.',4.2,'t')}`,
+ unixnetgroup:async()=>`<div class="term">${ln('access.conf login rule',.3,'dim')}${ln('+ : @ng_ps_appa_dev_linux : ALL',1.2,'ok')}${ln('Server resolves @group through LDAP',2.4)}${ln('Matching user + host → login allowed',3.6,'ok')}${ln('No match → login denied',4.8,'no')}</div>
+  ${ln('Netgroup controls login eligibility, not command privileges.',5.8,'warn')}`,
+ sudo:async()=>`<div class="term">${ln('$ sudo /path/to/approved-script',.3)}${ln('sudo checks command policy',1.5,'dim')}${ln('Approved command → runs with elevated privileges',2.8,'ok')}${ln('Unlisted command → denied',4.2,'no')}</div>
+  <p class="hint">Only commands allowed by policy receive elevated privileges.</p>`,
  problem:async()=>{let s='';for(let i=0;i<72;i++){const c=i%11==4?'gone':i%7==2?'new':'';s+=`<i class="srv ${c}" style="--d:${(i*.05).toFixed(2)}s"></i>`}
   return `<div class="grid">${s}</div><div class="row">${chip('Existing server',.5,'t')}${chip('New server',2,'')}${chip('Retired server',3.5,'')}</div>
   ${ln('Every one needs accounts created, and later removed, by hand.',5,'warn')}`},
@@ -226,7 +242,8 @@ const V={
   <div class="row">${arr(2)}${chip('Access appears on every matching server',2.6,'big')}${chip('Removed when servers retire',4,'t')}</div>`,
  request:async()=>`<div class="row">${chip('1. Application: Application A',.3)}${chip('2. Environment: Development',1.2)}${chip('3. Server OS: Linux',2.1)}</div>
   <div class="box" style="--d:3s"><b>4. Commands</b><code>su - serviceuser1</code><br><code>/usr/appservers/tomcat9/scripts/testscript1.sh</code></div>`,
- concepts:async()=>`<div class="cols">${box('SailPoint','The system where people request access',.3)}${box('LDAP','A central directory of who is allowed to do what',2)}${box('Netgroup','A named group of users, used to allow logins',3.7)}${box('sudo','The tool that lets approved users run special commands',5.4)}</div>`,
+ concepts:async()=>`<div class="cols">${box('Login eligibility','Netgroup + access.conf decide which user/host combinations may sign in.',.3)}${box('Command privileges','sudo + serverPrivileges decide which commands may run with elevation after login.',1.8)}</div>
+  ${ln('A successful login does not grant unrestricted command access.',3.5,'warn')}`,
  permset:async()=>`<div class="box" style="--d:.3s"><b>SailPoint application: Unix Server Access</b>Entitlement type: Permission Set</div>
   <div class="row">${chip('Application + Environment + OS + Commands',1.4)}${arr(2.4)}${chip('Permission Set: PS-AppA-Dev-Linux',3,'big')}${chip('Request in one click',4.6,'t')}</div>`,
  automation:async()=>{const m=await j('/api/match?'+Q);
@@ -280,7 +297,7 @@ const V={
  impact:async()=>`<div class="cols">${box('Permission Set model','Four attributes describe any request',.3)}${box('Scheduled SailPoint jobs','Create Netgroups and serverPrivileges, track new and retired servers',1.2)}${box('Custom connector','Provisions LDAP accounts and entitlements',2.1)}${box('Login and sudo plugins','Check LDAP on every login and command',3)}${box('Roles','One request for a bundle of access',3.9)}</div>`
 };
 
-let S=[],i=0,playing=true,voice=true,T=1,pi=2,sDone=true,linesDone=true,loading=true,held=0,voices=[],token=0,tm={id:0,left:0,start:0,fn:null};
+let S=[],i=0,playing=true,ended=false,voice=true,T=1,pi=2,sDone=true,linesDone=true,loading=true,held=0,voices=[],token=0,tm={id:0,left:0,start:0,fn:null};
 const HOLD=500,GAP=400,PACE=[['Relaxed',1.5],['Slow',2],['Normal',1]];
 const $=id=>document.getElementById(id);
 const sc=h=>h.replace(/--(d|e):([\d.]+)s/g,(m,k,x)=>`--${k}:${(x*T).toFixed(2)}s`);
@@ -363,7 +380,8 @@ function runLines(tok){
   next();
 }
 async function show(n){
-  const cover=$('cover');if(cover)cover.remove();const tok=++token;loading=true;i=(n+S.length)%S.length;const s=S[i];
+  if(!S.length)return;
+  const cover=$('cover');if(cover)cover.remove();const tok=++token;loading=true;i=clamp(n,0,S.length-1);ended=false;const s=S[i];
   clearTimeout(tm.id);tm={id:0,left:0,start:0,fn:null};speechSynthesis.cancel();
   sDone=!voice;linesDone=true;held=0;
   const ws=s.narration.split(' '),step=.2*T;
@@ -371,6 +389,7 @@ async function show(n){
   $('say').innerHTML=ws.map((w,k)=>`<span class="w" style="--d:${(.3+k*step).toFixed(2)}s">${w} </span>`).join('');
   const html=sc(await V[s.id]());if(tok!==token)return;$('body').innerHTML=html;if(s.id==='story2')positionRequestFlights();
   [...$('dots').children].forEach((d,k)=>{d.classList.toggle('on',k===i);d.classList.toggle('visited',k<i);d.setAttribute('aria-current',k===i?'step':'false')});
+  $('prev').disabled=i===0;$('next').disabled=i===S.length-1;
   $('stage').classList.toggle('paused',!playing);
   const progress=Math.round((i+1)/S.length*100);
   $('bar').style.width=progress+'%';$('progress-track').setAttribute('aria-valuenow',progress);
@@ -384,9 +403,19 @@ async function show(n){
 setInterval(()=>{
   if(!playing||loading||!S.length)return;
   const busy=$('stage').getAnimations({subtree:true}).some(a=>a.playState==='running'&&a.effect&&a.effect.target&&a.effect.target.id!=='bar'&&a.effect.getComputedTiming().iterations!==Infinity);
-  if(sDone&&linesDone&&!busy){held+=100;if(held>=HOLD){held=0;show(i+1)}}else held=0;
+  if(sDone&&linesDone&&!busy){
+    held+=100;
+    if(held>=HOLD){
+      held=0;
+      if(i===S.length-1){
+        playing=false;ended=true;$('stage').classList.add('paused');
+        $('play').textContent='Play again';$('play').setAttribute('aria-label','Play again from beginning');
+      }else show(i+1);
+    }
+  }else held=0;
 },100);
 function togglePlayback(){
+  if(ended){nav(0);return}
   playing=!playing;
   $('play').textContent=playing?'Pause':'Play';
   $('play').setAttribute('aria-label',playing?'Pause walkthrough':'Play walkthrough');
@@ -425,9 +454,9 @@ document.addEventListener('keydown',event=>{
     architecturePinned=false;setArchitecturePopup(false);architectureFocusSuppressed=true;architectureButton.focus();architectureFocusSuppressed=false;
   }
 });
-$('voice').onclick=()=>{voice=!voice;$('voice').textContent='Voice: '+(voice?'on':'off');nav(i)};
-$('vsel').onchange=()=>{if(voice)nav(i)};
-$('pace').onclick=()=>{pi=(pi+1)%PACE.length;T=PACE[pi][1];$('pace').textContent='Pace: '+PACE[pi][0];nav(i)};
+$('voice').onclick=()=>{voice=!voice;$('voice').textContent='Voice: '+(voice?'on':'off');if(!ended)nav(i)};
+$('vsel').onchange=()=>{if(voice&&!ended)nav(i)};
+$('pace').onclick=()=>{pi=(pi+1)%PACE.length;T=PACE[pi][1];$('pace').textContent='Pace: '+PACE[pi][0];if(!ended)nav(i)};
 if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
 j('/api/scenes').then(d=>{S=d;S.forEach((scene,k)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',`Go to scene ${k+1}: ${scene.title}`);b.onclick=()=>nav(k);$('dots').append(b)});$('go').onclick=()=>nav(0)})
  .catch(()=>{$('say').textContent='Could not load the scenes.'});
